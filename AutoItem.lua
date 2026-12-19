@@ -1,5 +1,5 @@
 _addon.name = 'AutoItem'
-_addon.version = '4.1'
+_addon.version = '4.2'
 _addon.author = 'PBW'
 _addon.commands = {'autoitem','ai'}
 
@@ -39,6 +39,17 @@ function use_meds_check()
 
 	if not active_buffs then return end
 	local player = windower.ffxi.get_player()
+
+	-- Fallback: also pick up debuffs straight from the current buff list. The
+	-- 0x063 packet check below can miss one (its remaining-time math failed for
+	-- a Dia from Leshonn, which then never got a Panacea).
+	if player and player.buffs then
+		for _, bid in pairs(player.buffs) do
+			if allbuffs:contains(bid) and not active_buffs:contains(bid) then
+				active_buffs:add(bid)
+			end
+		end
+	end
 
 	-- Remedy debuffs
     for buff_id,_ in pairs (active_buffs) do
@@ -141,14 +152,7 @@ function handle_lose_buff(buff_id)
 end	
 
 function handle_incoming_chunk(id, data)
-    if id == 0x028 then	-- Casting
-        local action_message = packets.parse('incoming', data)
-		if action_message["Category"] == 4 then
-			isCasting = false
-		elseif action_message["Category"] == 8 then
-			isCasting = true
-		end
-	elseif id == 0x063 then -- Player buffs for Aura detection : Credit: elii, bp4
+    if id == 0x063 then -- Player buffs for Aura detection : Credit: elii, bp4
 		local parsed = packets.parse('incoming', data)
 		for i=1, 32 do
 			local buff = tonumber(parsed[string.format('Buffs %s', i)]) or 0
