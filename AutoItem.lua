@@ -15,6 +15,7 @@ res = require('resources')
 active = true
 panacea = false
 dot = false
+antidote = true
 job_registry = T{}
 panacea_buffs = S{12,13,134,136,144,145,146,147,149,167}	-- Weight, Slow, Dia, STR Down, Max HP Down, Max MP Down, Attack Down, Accuracy Down, Defense Down, Magic Def. Down
 dot_buffs = S{128,129,130,131,132,133} -- Burn, Frost, Choke, Rasp, Shock, Drown
@@ -71,7 +72,7 @@ function use_meds_check()
 				active_buffs:remove(buff_id)
 				attempt = os.clock()
 			end
-		elseif active and antidote_buffs:contains(buff_id) and (os.clock()-attempt) > 2.5 then
+		elseif active and antidote and antidote_buffs:contains(buff_id) and (os.clock()-attempt) > 2.5 then
 			if haveBuff(buff_id) and haveMeds(4148) then
 				windower.add_to_chat(6,"[AutoItem] Using Antidote.")
 				windower.send_command('input /item "Antidote" <me>')
@@ -206,6 +207,16 @@ function handle_addon(...)
 			else
 				windower.add_to_chat(262,"[AutoItem] No parameter specified.")
 			end
+		elseif comm == 'antidote' then	-- off for poisons Antidotes can't remove; back on at the next zone
+			if args[2] and args[2]:lower() == 'on' then
+				antidote = true
+				windower.add_to_chat(262,"[AutoItem] Antidote ON")
+			elseif args[2] and args[2]:lower() == 'off' then
+				antidote = false
+				windower.add_to_chat(262,"[AutoItem] Antidote OFF")
+			else
+				windower.add_to_chat(262,"[AutoItem] No parameter specified.")
+			end
 		elseif comm == 'show' then
 			for k,v in pairs(active_buffs) do
 				windower.add_to_chat(13,'Active Buffs: '..k)
@@ -219,6 +230,7 @@ windower.register_event('load', function()
 end)
 
 function handle_zone_change(new_id, old_id)
+	antidote = true
 	if panacea then
 		windower.add_to_chat(262,'[AutoItem] Disabling Auto-Panacea.')
 		panacea = false
