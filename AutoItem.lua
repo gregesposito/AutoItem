@@ -1,5 +1,5 @@
 _addon.name = 'AutoItem'
-_addon.version = '4.2'
+_addon.version = '4.3'
 _addon.author = 'PBW'
 _addon.commands = {'autoitem','ai'}
 
@@ -36,6 +36,8 @@ do -- Setup Bags.
 end
 
 local attempt = 0
+local doom_wait = 0		-- seconds a WHM gets to Cursna Doom before a Holy Water (autoitem doomwait n); 0 again after a zone
+local doom_since
 function use_meds_check()
 
 	if not active_buffs then return end
@@ -52,9 +54,13 @@ function use_meds_check()
 		end
 	end
 
+	if not haveBuff(15) then doom_since = nil else doom_since = doom_since or os.clock() end
+	local whm_first = doom_since and player.main_job ~= 'WHM' and os.clock() - doom_since < doom_wait
+
 	-- Remedy debuffs
     for buff_id,_ in pairs (active_buffs) do
-		if doom_buffs:contains(buff_id) and (os.clock()-attempt) > 1.5 and (player.main_job ~= 'WHM' or (player.main_job == 'WHM' and windower.ffxi.get_spell_recasts()[20] > 0)) then
+		if doom_buffs:contains(buff_id) and whm_first then	-- the WHM's turn
+		elseif doom_buffs:contains(buff_id) and (os.clock()-attempt) > 1.5 and (player.main_job ~= 'WHM' or (player.main_job == 'WHM' and windower.ffxi.get_spell_recasts()[20] > 0)) then
             if haveBuff(buff_id) and haveMeds(4154) then
 				windower.add_to_chat(6,"[AutoItem] DOOMED - Using Holy Water.")
 				windower.send_command('input /item "Holy Water" <me>')
@@ -217,6 +223,9 @@ function handle_addon(...)
 			else
 				windower.add_to_chat(262,"[AutoItem] No parameter specified.")
 			end
+		elseif comm == 'doomwait' then	-- let a WHM's Cursna go first; back to 0 at the next zone
+			doom_wait = tonumber(args[2]) or 0
+			windower.add_to_chat(262,"[AutoItem] Holy Water on Doom after "..doom_wait.."s")
 		elseif comm == 'show' then
 			for k,v in pairs(active_buffs) do
 				windower.add_to_chat(13,'Active Buffs: '..k)
@@ -231,6 +240,7 @@ end)
 
 function handle_zone_change(new_id, old_id)
 	antidote = true
+	doom_wait = 0
 	if panacea then
 		windower.add_to_chat(262,'[AutoItem] Disabling Auto-Panacea.')
 		panacea = false
